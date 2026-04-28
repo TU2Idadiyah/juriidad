@@ -67,23 +67,22 @@
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'sistem-juri-idadiyah';
 
     try {
-      // 👇👇👇 GANTI BAGIAN INI DENGAN KONFIGURASI FIREBASE ANDA 👇👇👇
-const firebaseConfig = {
-  apiKey: "AIzaSyAibX_PVLqCDoJHFLlSy01lNJ3KbacegP0",
-  authDomain: "sistem-juri-idadiyah.firebaseapp.com",
-  projectId: "sistem-juri-idadiyah",
-  storageBucket: "sistem-juri-idadiyah.firebasestorage.app",
-  messagingSenderId: "122532553213",
-  appId: "1:122532553213:web:d25adc7797674e4fbbb994",
-  measurementId: "G-56EE3SLZB1"
-};
-
+      // 👇👇👇 PASTE SELURUH KODE DARI FIREBASE CONSOLE DI BAWAH INI 👇👇👇
+      const firebaseConfig = {
+        apiKey: "AIzaSyAibX_PVLqCDoJHFLlSy01lNJ3KbacegP0",
+        authDomain: "sistem-juri-idadiyah.firebaseapp.com",
+        projectId: "sistem-juri-idadiyah",
+        storageBucket: "sistem-juri-idadiyah.firebasestorage.app",
+        messagingSenderId: "122532553213",
+        appId: "1:122532553213:web:d25adc7797674e4fbbb994",
+        measurementId: "G-56EE3SLZB1"
+      };
       // 👆👆👆 =================================================== 👆👆👆
 
-      const config = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : localConfig;
+      const config = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : firebaseConfig;
 
       if (!config || Object.keys(config).length === 0 || !config.apiKey) {
-        throw new Error("Konfigurasi Firebase belum diisi! Silakan buka file index.html dan masukkan config Anda ke dalam variabel 'localConfig'.");
+        throw new Error("Konfigurasi Firebase belum diisi! Silakan buka file index.html dan paste firebaseConfig Anda.");
       }
 
       app = initializeApp(config);
