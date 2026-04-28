@@ -34,6 +34,24 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
   
+  <!-- SISTEM PENCEGAH BLANK PUTIH -->
+  <div id="fallback-error" style="display:none; padding: 30px; background: #f8fafc; color: #1e293b; font-family: sans-serif; min-height: 100vh;">
+    <div style="max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border-top: 4px solid #ef4444;">
+      <h1 style="font-size: 20px; font-weight: bold; margin-bottom: 10px; color: #b91c1c;">Gagal Memuat Aplikasi (Syntax Error)</h1>
+      <p style="margin-bottom: 15px; font-size: 14px;">Layar putih (blank) terjadi karena ada kesalahan penulisan kode di dalam file HTML.</p>
+      <pre id="error-log" style="background: #fef2f2; padding: 15px; border: 1px solid #fca5a5; overflow-x: auto; font-size: 12px; color: #991b1b; border-radius: 8px;"></pre>
+      <p style="margin-top: 15px; font-size: 13px;"><strong>Tips Perbaikan:</strong> Cek kembali saat Anda melakukan Copy-Paste kode <code>firebaseConfig</code>. Pastikan tidak ada tanda kutip (") atau koma (,) yang terhapus secara tidak sengaja.</p>
+    </div>
+  </div>
+  
+  <script>
+    window.addEventListener('error', function(event) {
+      document.getElementById('root').style.display = 'none';
+      document.getElementById('fallback-error').style.display = 'block';
+      document.getElementById('error-log').innerText = event.message + '\n\n(Kesalahan di Baris: ' + event.lineno + ')';
+    });
+  </script>
+
   <div id="root"></div>
 
   <script type="text/babel" data-type="module">
@@ -43,8 +61,14 @@
 
     const { useState, useEffect, useRef, Fragment } = React;
 
-    // --- INISIALISASI FIREBASE ---
-    const firebaseConfig = {
+    // --- INISIALISASI FIREBASE YANG AMAN ---
+    let app, auth, db;
+    let firebaseError = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'sistem-juri-idadiyah';
+
+    try {
+      // 👇👇👇 GANTI BAGIAN INI DENGAN KONFIGURASI FIREBASE ANDA 👇👇👇
+const firebaseConfig = {
   apiKey: "AIzaSyAibX_PVLqCDoJHFLlSy01lNJ3KbacegP0",
   authDomain: "sistem-juri-idadiyah.firebaseapp.com",
   projectId: "sistem-juri-idadiyah",
@@ -53,15 +77,28 @@
   appId: "1:122532553213:web:d25adc7797674e4fbbb994",
   measurementId: "G-56EE3SLZB1"
 };
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'sistem-juri-idadiyah';
+
+      // 👆👆👆 =================================================== 👆👆👆
+
+      const config = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : localConfig;
+
+      if (!config || Object.keys(config).length === 0 || !config.apiKey) {
+        throw new Error("Konfigurasi Firebase belum diisi! Silakan buka file index.html dan masukkan config Anda ke dalam variabel 'localConfig'.");
+      }
+
+      app = initializeApp(config);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } catch (err) {
+      console.error("Firebase Init Error:", err);
+      firebaseError = err.message;
+    }
 
     // Helper Path Firestore sesuai Aturan Sistem
-    const getPublicCollection = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
-    const getPublicDoc = (colName, docId) => doc(db, 'artifacts', appId, 'public', 'data', colName, docId);
+    const getPublicCollection = (colName) => db ? collection(db, 'artifacts', appId, 'public', 'data', colName) : null;
+    const getPublicDoc = (colName, docId) => db ? doc(db, 'artifacts', appId, 'public', 'data', colName, docId) : null;
 
-    // --- SISTEM PELACAK ERROR ---
+    // --- SISTEM PELACAK ERROR REACT ---
     class ErrorBoundary extends React.Component {
       constructor(props) {
         super(props);
@@ -219,6 +256,7 @@
 
       // --- EFEK FIREBASE ---
       useEffect(() => {
+        if (firebaseError || !auth) return;
         // Init Auth first (Mandatory Rule)
         const initAuth = async () => {
           try {
@@ -237,7 +275,7 @@
       }, []);
 
       useEffect(() => {
-        if (!user) return; // Guard query with user
+        if (firebaseError || !user || !db) return; // Guard query with user
 
         // Listener Realtime Juri Data
         const unsubJuri = onSnapshot(getPublicCollection('juries'), (snapshot) => {
@@ -686,6 +724,23 @@
       // ==========================================
       // STRUKTUR VIEW HALAMAN
       // ==========================================
+
+      // CEK ERROR INIT FIREBASE SEBELUM RENDER UTAMA
+      if (firebaseError) {
+        return (
+          <div className="min-h-screen bg-red-50 flex items-center justify-center p-4 font-sans">
+            <div className="bg-white p-8 rounded-2xl shadow-xl max-w-lg w-full border-t-4 border-red-500 text-center animate-in">
+              <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+              <h2 className="text-2xl font-bold text-slate-800 mb-2">Setup Belum Selesai</h2>
+              <p className="text-slate-600 mb-4">Aplikasi tidak dapat berjalan karena pengaturan Firebase kosong.</p>
+              <div className="bg-red-100 text-red-800 p-4 rounded-lg text-sm font-mono whitespace-pre-wrap mb-4 text-left">
+                {firebaseError}
+              </div>
+              <p className="text-sm text-slate-600 text-left"><strong>Cara Memperbaiki:</strong><br/>Buka file <code>index.html</code> menggunakan Text Editor Anda, cari bagian <code>localConfig</code>, dan masukkan <i>firebaseConfig</i> yang Anda copy dari Firebase Console.</p>
+            </div>
+          </div>
+        );
+      }
 
       if (currentView === 'login') {
         return (
